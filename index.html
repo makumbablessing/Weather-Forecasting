@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Skye — Weather Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f5f4f0;--white:#fff;--ink:#1c1c1a;--muted:#888;--border:#e4e2dc;
+    --blue:#3b82f6;--radius:18px;--shadow:0 4px 24px rgba(0,0,0,0.07)
+  }
+  body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+  header{background:var(--white);border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+  .logo{font-family:'Playfair Display',serif;font-size:1.6rem;letter-spacing:-0.5px}
+  .logo em{color:var(--blue);font-style:italic}
+  .search-bar{display:flex;gap:10px;flex:1;max-width:460px;margin:0 32px}
+  .search-bar input{flex:1;padding:10px 16px;border:1.5px solid var(--border);border-radius:99px;font-family:'Outfit',sans-serif;font-size:.9rem;outline:none;background:var(--bg);transition:.15s}
+  .search-bar input:focus{border-color:var(--blue);background:var(--white)}
+  .search-bar button{padding:10px 20px;background:var(--ink);color:var(--white);border:none;border-radius:99px;cursor:pointer;font-family:'Outfit',sans-serif;font-weight:500;transition:.15s}
+  .search-bar button:hover{background:var(--blue)}
+  main{max-width:1100px;margin:0 auto;padding:32px 24px;display:flex;flex-direction:column;gap:24px}
+  .card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+  .card-title{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:14px;font-weight:500}
+  .free-badge{background:#dcfce7;color:#16a34a;border:1px solid #86efac;border-radius:99px;padding:5px 14px;font-size:.78rem;font-weight:600}
+  .hero{background:var(--ink);color:var(--white);border-radius:var(--radius);padding:32px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;position:relative;overflow:hidden}
+  .hero::before{content:'';position:absolute;right:-40px;top:-40px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,0.04)}
+  .hero-city{font-size:.85rem;font-weight:500;opacity:.6;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+  .hero-temp{font-family:'Playfair Display',serif;font-size:5rem;line-height:1;letter-spacing:-2px}
+  .hero-desc{font-size:1.1rem;font-weight:300;opacity:.8;margin-top:8px;text-transform:capitalize}
+  .hero-details{display:flex;gap:24px;margin-top:20px;flex-wrap:wrap}
+  .hero-detail{font-size:.85rem;opacity:.7}
+  .hero-detail strong{display:block;font-size:1rem;opacity:1;font-weight:500}
+  .hero-icon{font-size:6rem;line-height:1;position:relative;z-index:1}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid-2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  @media(max-width:800px){.grid-3{grid-template-columns:1fr 1fr}.grid-2{grid-template-columns:1fr}}
+  @media(max-width:500px){.grid-3{grid-template-columns:1fr}}
+  .stat-card{display:flex;flex-direction:column;gap:4px}
+  .stat-icon{font-size:1.6rem;margin-bottom:6px}
+  .stat-value{font-size:1.5rem;font-weight:600;line-height:1}
+  .stat-label{font-size:.82rem;color:var(--muted)}
+  .forecast-list{display:flex;flex-direction:column;gap:10px}
+  .forecast-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg);border-radius:10px}
+  .forecast-day{font-weight:500;font-size:.88rem;min-width:90px}
+  .forecast-icon{font-size:1.3rem}
+  .forecast-desc{font-size:.82rem;color:var(--muted);flex:1;padding:0 12px;text-transform:capitalize}
+  .forecast-temps{font-size:.88rem;font-weight:500}
+  .forecast-temps span{color:var(--muted);font-weight:400}
+  .meter{height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin:8px 0}
+  .meter-fill{height:100%;border-radius:99px;background:var(--blue);transition:.5s}
+  .uv-bar-wrap{height:8px;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444);border-radius:99px;position:relative;margin:10px 0}
+  .uv-marker{width:14px;height:14px;background:var(--white);border:2px solid var(--ink);border-radius:50%;position:absolute;top:-3px;transform:translateX(-50%);transition:.5s}
+  .unit-toggle{display:flex;gap:4px;background:var(--bg);border-radius:99px;padding:4px}
+  .unit-btn{padding:5px 14px;border-radius:99px;border:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.82rem;font-weight:500;transition:.15s;background:transparent}
+  .unit-btn.active{background:var(--white);box-shadow:0 1px 4px rgba(0,0,0,0.1)}
+  .placeholder{text-align:center;padding:60px 20px;color:var(--muted)}
+  .placeholder .big{font-size:3rem;margin-bottom:12px}
+  .error-msg{background:#fde8e6;border:1px solid #c0392b;color:#c0392b;border-radius:12px;padding:12px 16px;font-size:.88rem;display:none}
+  .hourly-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+  .hourly-scroll::-webkit-scrollbar{height:4px}
+  .hourly-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+  .hour-card{background:var(--bg);border-radius:12px;padding:12px 14px;text-align:center;flex-shrink:0;min-width:70px}
+  .hour-card .time{font-size:.72rem;color:var(--muted);margin-bottom:2px}
+  .hour-card .icon{font-size:1.3rem;margin:4px 0}
+  .hour-card .temp{font-size:.88rem;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Sk<em>y</em>e</div>
+  <div class="search-bar">
+    <input type="text" id="cityInput" placeholder="Search city..." value="Nairobi"/>
+    <button onclick="fetchWeather()">Search</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="free-badge">✓ No API Key</span>
+    <div class="unit-toggle">
+      <button class="unit-btn active" id="btnC" onclick="setUnit('celsius')">°C</button>
+      <button class="unit-btn" id="btnF" onclick="setUnit('fahrenheit')">°F</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="error-msg" id="errorMsg"></div>
+  <div id="placeholder" class="placeholder">
+    <div class="big">🌤️</div>
+    <p>Enter a city and click Search.</p>
+    <p style="margin-top:8px;font-size:.82rem">Powered by Open-Meteo — 100% free, no API key needed.</p>
+  </div>
+
+  <div id="weatherContent" style="display:none;flex-direction:column;gap:24px">
+    <div class="hero">
+      <div>
+        <div class="hero-city" id="hCity">—</div>
+        <div class="hero-temp" id="hTemp">—</div>
+        <div class="hero-desc" id="hDesc">—</div>
+        <div class="hero-details">
+          <div class="hero-detail"><strong id="hFeels">—</strong>Feels like</div>
+          <div class="hero-detail"><strong id="hHigh">—</strong>Today High</div>
+          <div class="hero-detail"><strong id="hLow">—</strong>Today Low</div>
+          <div class="hero-detail"><strong id="hLocal">—</strong>Local Time</div>
+        </div>
+      </div>
+      <div class="hero-icon" id="hIcon">🌤️</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Hourly Forecast (Next 24h)</div>
+      <div class="hourly-scroll" id="hourlyList"></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card stat-card">
+        <div class="stat-icon">💧</div><div class="card-title">Humidity</div>
+        <div class="stat-value" id="sHumidity">—</div><div class="stat-label">Relative humidity</div>
+        <div class="meter"><div class="meter-fill" id="humidityBar" style="width:0%"></div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-icon">🌬️</div><div class="card-title">Wind Speed</div>
+        <div class="stat-value" id="sWind">—</div><div class="stat-label" id="sWindDir">—</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-icon">🌧️</div><div class="card-title">Precipitation</div>
+        <div class="stat-value" id="sPrecip">—</div><div class="stat-label">Today's rainfall (mm)</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-icon">📊</div><div class="card-title">Pressure</div>
+        <div class="stat-value" id="sPressure">—</div><div class="stat-label">hPa</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-icon">🌅</div><div class="card-title">Sunrise</div>
+        <div class="stat-value" id="sSunrise">—</div><div class="stat-label">Local time</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-icon">🌇</div><div class="card-title">Sunset</div>
+        <div class="stat-value" id="sSunset">—</div><div class="stat-label">Local time</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">7-Day Forecast</div>
+        <div class="forecast-list" id="forecastList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">UV Index</div>
+        <div class="stat-value" id="uvValue" style="font-size:2.5rem;font-weight:600">—</div>
+        <div class="stat-label" id="uvLabel" style="margin:4px 0 12px">—</div>
+        <div class="uv-bar-wrap"><div class="uv-marker" id="uvMarker" style="left:0%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:6px"><span>Low</span><span>Extreme</span></div>
+        <div class="card-title" style="margin-top:20px">Cloud Cover</div>
+        <div class="stat-value" id="sCloud">—</div>
+        <div class="meter"><div class="meter-fill" id="cloudBar" style="width:0%;background:#94a3b8"></div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const WMO = {
+  0:['Clear Sky','☀️'],1:['Mainly Clear','🌤️'],2:['Partly Cloudy','⛅'],3:['Overcast','☁️'],
+  45:['Foggy','🌫️'],48:['Icy Fog','🌫️'],
+  51:['Light Drizzle','🌦️'],53:['Drizzle','🌦️'],55:['Heavy Drizzle','🌧️'],
+  61:['Slight Rain','🌧️'],63:['Rain','🌧️'],65:['Heavy Rain','🌧️'],
+  71:['Slight Snow','❄️'],73:['Snow','❄️'],75:['Heavy Snow','❄️'],77:['Snow Grains','❄️'],
+  80:['Rain Showers','🌦️'],81:['Showers','🌧️'],82:['Violent Showers','⛈️'],
+  95:['Thunderstorm','⛈️'],96:['Thunderstorm + Hail','⛈️'],99:['Thunderstorm + Heavy Hail','⛈️'],
+};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let unit='celsius', lastLat=null, lastLon=null, lastTZ='auto';
+
+function wmo(c){ return WMO[c]||['Unknown','🌡️']; }
+function windDir(deg){ return ['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]; }
+function showError(msg){ const el=document.getElementById('errorMsg'); el.textContent=msg||''; el.style.display=msg?'block':'none'; }
+
+function setUnit(u){
+  unit=u;
+  document.getElementById('btnC').classList.toggle('active',u==='celsius');
+  document.getElementById('btnF').classList.toggle('active',u==='fahrenheit');
+  if(lastLat) fetchByCoords(lastLat,lastLon,document.getElementById('cityInput').value,lastTZ);
+}
+
+document.getElementById('cityInput').addEventListener('keydown',e=>{ if(e.key==='Enter') fetchWeather(); });
+
+async function fetchWeather(){
+  const city=document.getElementById('cityInput').value.trim();
+  if(!city) return;
+  showError(null);
+  try{
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+    const g=await r.json();
+    if(!g.results||!g.results.length){ showError('City not found. Try adding the country e.g. "Mombasa, Kenya"'); return; }
+    const loc=g.results[0];
+    const name=`${loc.name}, ${loc.country}`;
+    document.getElementById('cityInput').value=name;
+    await fetchByCoords(loc.latitude,loc.longitude,name,loc.timezone);
+  }catch(e){ showError('Network error. Check your internet connection.'); }
+}
+
+async function fetchByCoords(lat,lon,cityName,timezone='auto'){
+  lastLat=lat; lastLon=lon; lastTZ=timezone;
+  const p=new URLSearchParams({
+    latitude:lat,longitude:lon,
+    current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,is_day',
+    hourly:'temperature_2m,weather_code,precipitation_probability',
+    daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max,sunrise,sunset',
+    temperature_unit:unit,wind_speed_unit:'kmh',timezone:timezone||'auto',forecast_days:8
+  });
+  try{
+    const res=await fetch(`https://api.open-meteo.com/v1/forecast?${p}`);
+    const data=await res.json();
+    renderWeather(data,cityName);
+    document.getElementById('placeholder').style.display='none';
+    document.getElementById('weatherContent').style.display='flex';
+  }catch(e){ showError('Failed to fetch weather data. Please try again.'); }
+}
+
+function renderWeather(d,cityName){
+  const cur=d.current, daily=d.daily, hourly=d.hourly;
+  const sym=unit==='celsius'?'°C':'°F';
+  const [desc,icon]=wmo(cur.weather_code);
+
+  document.getElementById('hCity').textContent=cityName;
+  document.getElementById('hTemp').innerHTML=`${Math.round(cur.temperature_2m)}<sup style="font-size:2rem;opacity:.7">${sym}</sup>`;
+  document.getElementById('hDesc').textContent=desc;
+  document.getElementById('hIcon').textContent=icon;
+  document.getElementById('hFeels').textContent=Math.round(cur.apparent_temperature)+sym;
+  document.getElementById('hHigh').textContent=Math.round(daily.temperature_2m_max[0])+sym;
+  document.getElementById('hLow').textContent=Math.round(daily.temperature_2m_min[0])+sym;
+  document.getElementById('hLocal').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+  document.getElementById('sHumidity').textContent=cur.relative_humidity_2m+'%';
+  document.getElementById('humidityBar').style.width=cur.relative_humidity_2m+'%';
+  document.getElementById('sWind').textContent=Math.round(cur.wind_speed_10m)+' km/h';
+  document.getElementById('sWindDir').textContent=windDir(cur.wind_direction_10m)+' direction';
+  document.getElementById('sPrecip').textContent=cur.precipitation+' mm';
+  document.getElementById('sPressure').textContent=Math.round(cur.surface_pressure);
+  document.getElementById('sCloud').textContent=cur.cloud_cover+'%';
+  document.getElementById('cloudBar').style.width=cur.cloud_cover+'%';
+
+  const sunrise=new Date(daily.sunrise[0]);
+  const sunset=new Date(daily.sunset[0]);
+  document.getElementById('sSunrise').textContent=sunrise.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('sSunset').textContent=sunset.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+  const uv=Math.round(daily.uv_index_max[0]);
+  document.getElementById('uvValue').textContent=uv;
+  document.getElementById('uvLabel').textContent=['','Low','Low','Moderate','Moderate','Moderate','High','High','Very High','Very High','Extreme'][Math.min(uv,10)]||'Extreme';
+  document.getElementById('uvMarker').style.left=Math.min(uv/11*100,94)+'%';
+
+  // Hourly
+  const nowH=new Date().getHours();
+  let si=hourly.time.findIndex(t=>new Date(t).getHours()===nowH);
+  if(si<0) si=0;
+  document.getElementById('hourlyList').innerHTML=hourly.time.slice(si,si+24).map((t,i)=>{
+    const idx=si+i, h=new Date(t).getHours();
+    const label=i===0?'Now':h===0?'12am':h===12?'12pm':h<12?h+'am':(h-12)+'pm';
+    const [,hi]=wmo(hourly.weather_code[idx]);
+    return `<div class="hour-card"><div class="time">${label}</div><div class="icon">${hi}</div><div class="temp">${Math.round(hourly.temperature_2m[idx])}${sym}</div><div class="time" style="margin-top:3px">${hourly.precipitation_probability[idx]}%💧</div></div>`;
+  }).join('');
+
+  // 7-day forecast
+  document.getElementById('forecastList').innerHTML=daily.time.slice(1,8).map((t,i)=>{
+    const idx=i+1;
+    const day=new Date(t+'T12:00:00');
+    const [fd,fi]=wmo(daily.weather_code[idx]);
+    return `<div class="forecast-row"><div class="forecast-day">${i===0?'Tomorrow':DAYS[day.getDay()]}</div><div class="forecast-icon">${fi}</div><div class="forecast-desc">${fd}</div><div class="forecast-temps">${Math.round(daily.temperature_2m_max[idx])}° <span>/ ${Math.round(daily.temperature_2m_min[idx])}°</span></div></div>`;
+  }).join('');
+}
+
+fetchWeather();
+</script>
+</body>
+</html>
